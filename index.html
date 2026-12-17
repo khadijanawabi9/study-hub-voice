@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -215,7 +216,7 @@
   'use strict';
 
   // ---- SETTING (optional): paste your Web app address here, or leave it and use the setup box on the page ----
-  var DEFAULT_URL = 'https://script.google.com/macros/s/AKfycbyrSYcth9o0krRCcTAu_yzPpvfxSNyfX_6OFDv6c8oG_swmm_bkS1YalhZBKZCYSwE/exec';
+  var DEFAULT_URL = 'PASTE_WEB_APP_URL';
   // ------------------------------------------------------------------------------------------------------
 
   var $ = function (id) { return document.getElementById(id); };
@@ -401,25 +402,21 @@
       return refreshPacks(r.packId);
     }).catch(function (err) {
       setText('makeStatus', '');
-      showError('Could not make the study pack. ' + err.message + ' If this keeps happening,If this keeps happening, look at the Log tab in your Google Sheet.');
-    }).then(function () { 
-    $('makeBtn').disabled = false; });
+      showError('Could not make the study pack. ' + err.message + ' If this keeps happening, look at the Log tab in your Google Sheet.');
+    }).then(function () { $('makeBtn').disabled = false; });
   });
-  $('goRead').addEventListener('click', function () { showTab('read'); openPack(); 
-  });
-  $('goTutor').addEventListener('click', function () { showTab('tutor'); 
-  });
+  $('goRead').addEventListener('click', function () { showTab('read'); openPack(); });
+  $('goTutor').addEventListener('click', function () { showTab('tutor'); });
+
   // ---------- TAB 2: read a pack ----------
   var lastPackText = '';
   function openPack() {
     if (!packSel.value) { return; }
     showError('');
     setText('reader', 'Opening...');
-    apiGet({ action: 'pack', id:
-    packSel.value 
-    }).then(renderPack).catch(function (err) {
-          setText('reader', '');
-          showError('Could not open the study pack. ' + err.message);
+    apiGet({ action: 'pack', id: packSel.value }).then(renderPack).catch(function (err) {
+      setText('reader', '');
+      showError('Could not open the study pack. ' + err.message);
     });
   }
   function el(tag, text) { var n = document.createElement(tag); if (text !== undefined) { n.textContent = text; } return n; }
@@ -433,15 +430,14 @@
       else if (b.t === 'li') {
         if (!ul) { ul = document.createElement('ul'); box.appendChild(ul); }
         var li = el('li', b.text); li.dir = 'auto'; ul.appendChild(li); lastPackText += '- ' + b.text + '\n';
-          } else if (b.t === 'code') { box.appendChild(el('pre', b.text)); lastPackText += b.text + '\n'; }
+      } else if (b.t === 'code') { box.appendChild(el('pre', b.text)); lastPackText += b.text + '\n'; }
       else if (b.t === 'table') {
         var wrap = document.createElement('div'); wrap.className = 'tablewrap';
         var table = document.createElement('table');
         b.rows.forEach(function (row) {
           var tr = document.createElement('tr');
           row.forEach(function (cell) { var td = el('td', cell); td.dir = 'auto'; tr.appendChild(td); });
-          table.appendChild(tr);
-          lastPackText += row.join(' | ') + '\n';
+          table.appendChild(tr); lastPackText += row.join(' | ') + '\n';
         });
         wrap.appendChild(table); box.appendChild(wrap);
       } else { var p = el('p', b.text); p.dir = 'auto'; box.appendChild(p); lastPackText += b.text + '\n'; }
@@ -456,6 +452,37 @@
     if (!lastPackText) { showError('Open a study pack first, then copy it.'); return; }
     if (navigator.clipboard) {
       navigator.clipboard.writeText(lastPackText).then(function () { showError(''); alert('Copied.'); },
+        function () { showError('Could not copy. Select the text and copy it by hand.'); });
+    }
+  });
+  packSel.addEventListener('change', function () { if (!$('panel-read').hidden) { openPack(); } });
+
+  // ---------- TAB 3: voice tutor ----------
+  var Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  var recognizer = null;
+  var voices = [];
+  function loadVoices() { voices = window.speechSynthesis ? window.speechSynthesis.getVoices() : []; }
+  if (window.speechSynthesis) { loadVoices(); window.speechSynthesis.onvoiceschanged = loadVoices; }
+
+  function stopSpeaking() { if (window.speechSynthesis) { window.speechSynthesis.cancel(); } }
+  function speak(text) {
+    if (!window.speechSynthesis) { setText('hint', 'This browser cannot speak. Read the answer on screen.'); return; }
+    var isUrdu = /[\u0600-\u06FF]/.test(text);
+    var lang = isUrdu ? 'ur-PK' : 'en-US';
+    var voice = voices.filter(function (v) { return v.lang.toLowerCase().indexOf(lang.slice(0, 2)) === 0; })[0];
+    if (isUrdu && !voice) { setText('hint', 'This device has no Urdu voice. Read the answer on screen.'); return; }
+    var u = new SpeechSynthesisUtterance(text);
+    u.lang = lang; if (voice) { u.voice = voice; } u.rate = 0.95;
+    window.speechSynthesis.speak(u);
+  }
+
+  function ask(question) {
+    question = (question || '').trim();
+    if (!question) { return; }
+    if (!packSel.value) { showError('Choose a study pack first.'); return; }
+    showError(''); stopSpeaking();
+    $('questionCard').hidden = false; setText('question', question);
+    $('answerCard').hidden = false; setText('answer', 'Thinking...');
     $('askBtn').disabled = true;
     apiGet({ action: 'ask', id: packSel.value, q: question }).then(function (data) {
       setText('answer', data.answer); speak(data.answer);
@@ -471,8 +498,7 @@
     recognizer.lang = document.querySelector('input[name="lang"]:checked').value;
     recognizer.interimResults = false; recognizer.maxAlternatives = 1;
     recognizer.onstart = function () { $('mic').classList.add('listening'); setText('hint', 'Listening... ask your question now.'); };
-    recognizer.onresult = function (ev) {
-ask(ev.results[0][0].transcript); };
+    recognizer.onresult = function (ev) { ask(ev.results[0][0].transcript); };
     recognizer.onerror = function (ev) {
       var messages = {
         'not-allowed': 'The microphone is blocked. Click the lock icon next to the address, allow the microphone, then try again.',
@@ -482,8 +508,11 @@ ask(ev.results[0][0].transcript); };
       };
       showError(messages[ev.error] || 'Voice input stopped (' + ev.error + '). Try again or type your question.');
     };
-    recognizer.onend = function () { $('mic').classList.remove('listening'); setText('hint', 'Tap the microphone and ask your que…
-($('mic').classList.contains('listening') && recognizer) { recognizer.stop(); } else { startListening(); }
+    recognizer.onend = function () { $('mic').classList.remove('listening'); setText('hint', 'Tap the microphone and ask your question.'); };
+    recognizer.start();
+  }
+  $('mic').addEventListener('click', function () {
+    if ($('mic').classList.contains('listening') && recognizer) { recognizer.stop(); } else { startListening(); }
   });
   $('askBtn').addEventListener('click', function () { ask($('typed').value); $('typed').value = ''; });
   $('typed').addEventListener('keydown', function (e) { if (e.key === 'Enter') { ask($('typed').value); $('typed').value = ''; } });
@@ -501,3 +530,4 @@ ask(ev.results[0][0].transcript); };
 </script>
 </body>
 </html>
+
