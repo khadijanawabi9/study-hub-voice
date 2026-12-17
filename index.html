@@ -402,9 +402,11 @@
     }).catch(function (err) {
       setText('makeStatus', '');
       showError('Could not make the study pack. ' + err.message + ' If this keeps happening,If this keeps happening, look at the Log tab in your Google Sheet.');
-    }).then(function () { $('makeBtn').disabled = false; });
+    }).then(function () { 
+    $('makeBtn').disabled = false; });
   });
-  $('goRead').addEventListener('click', function () { showTab('read'); openPack(); });
+  $('goRead').addEventListener('click', function () { showTab('read'); openPack(); 
+  });
   $('goTutor').addEventListener('click', function () { showTab('tutor'); });
   / ---------- TAB 2: read a pack ----------
   var lastPackText = '';
@@ -412,9 +414,11 @@
     if (!packSel.value) { return; }
     showError('');
     setText('reader', 'Opening...');
-    apiGet({ action: 'pack', id: packSel.value }).then(renderPack).catch(function (err) {
-      setText('reader', '');
-      showError('Could not open the study pack. ' + err.message);
+    apiGet({ action: 'pack', id:
+    packSel.value 
+    }).then(renderPack).catch(function (err) {
+          setText('reader', '');
+          showError('Could not open the study pack. ' + err.message);
     });
   }
   function el(tag, text) { var n = document.createElement(tag); if (text !== undefined) { n.textContent = text; } return n; }
@@ -428,7 +432,7 @@
       else if (b.t === 'li') {
         if (!ul) { ul = document.createElement('ul'); box.appendChild(ul); }
         var li = el('li', b.text); li.dir = 'auto'; ul.appendChild(li); lastPackText += '- ' + b.text + '\n';
-      } else if (b.t === 'code') { box.appendChild(el('pre', b.text)); lastPackText += b.text + '\n'; }
+          } else if (b.t === 'code') { box.appendChild(el('pre', b.text)); lastPackText += b.text + '\n'; }
       else if (b.t === 'table') {
         var wrap = document.createElement('div'); wrap.className = 'tablewrap';
         var table = document.createElement('table');
