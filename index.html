@@ -401,4 +401,98 @@
       return refreshPacks(r.packId);
     }).catch(function (err) {
       setText('makeStatus', '');
-      showError('Could not make the study pack. ' + err.message + ' If this keeps happening,
+      showError('Could not make the study pack. ' + err.message + ' If this keeps happening,If this keeps happening, look at the Log tab in your Google Sheet.');
+    }).then(function () { $('makeBtn').disabled = false; });
+  });
+  $('goRead').addEventListener('click', function () { showTab('read'); openPack(); });
+  $('goTutor').addEventListener('click', function () { showTab('tutor'); });
+  / ---------- TAB 2: read a pack ----------
+  var lastPackText = '';
+  function openPack() {
+    if (!packSel.value) { return; }
+    showError('');
+    setText('reader', 'Opening...');
+    apiGet({ action: 'pack', id: packSel.value }).then(renderPack).catch(function (err) {
+      setText('reader', '');
+      showError('Could not open the study pack. ' + err.message);
+    });
+  }
+  function el(tag, text) { var n = document.createElement(tag); if (text !== undefined) { n.textContent = text; } return n; }
+  function renderPack(data) {
+    var box = $('reader'); box.innerHTML = ''; lastPackText = data.title + '\n\n';
+    var ul = null;
+    data.blocks.forEach(function (b) {
+      if (b.t !== 'li') { ul = null; }
+      if (b.t === 'h1') { var h1 = el('h1', b.text); h1.dir = 'auto'; box.appendChild(h1); lastPackText += b.text + '\n'; }
+      else if (b.t === 'h2') { var h2 = el('h2', b.text); h2.dir = 'auto'; box.appendChild(h2); lastPackText += '\n' + b.text + '\n'; }
+      else if (b.t === 'li') {
+        if (!ul) { ul = document.createElement('ul'); box.appendChild(ul); }
+        var li = el('li', b.text); li.dir = 'auto'; ul.appendChild(li); lastPackText += '- ' + b.text + '\n';
+      } else if (b.t === 'code') { box.appendChild(el('pre', b.text)); lastPackText += b.text + '\n'; }
+      else if (b.t === 'table') {
+        var wrap = document.createElement('div'); wrap.className = 'tablewrap';
+        var table = document.createElement('table');
+        b.rows.forEach(function (row) {
+          var tr = document.createElement('tr');
+          row.forEach(function (cell) { var td = el('td', cell); td.dir = 'auto'; tr.appendChild(td); });
+          table.appendChild(tr);
+          lastPackText += row.join(' | ') + '\n';
+        });
+        wrap.appendChild(table); box.appendChild(wrap);
+      } else { var p = el('p', b.text); p.dir = 'auto'; box.appendChild(p); lastPackText += b.text + '\n'; }
+    });
+  }
+  $('openPack').addEventListener('click', openPack);
+  $('printPack').addEventListener('click', function () {
+    if (!$('reader').children.length) { showError('Open a study pack first, then print it.'); return; }
+    window.print();
+  });
+  $('copyPack').addEventListener('click', function () {
+    if (!lastPackText) { showError('Open a study pack first, then copy it.'); return; }
+    if (navigator.clipboard) {
+      navigator.clipboard.writeText(lastPackText).then(function () { showError(''); alert('Copied.'); },
+    $('askBtn').disabled = true;
+    apiGet({ action: 'ask', id: packSel.value, q: question }).then(function (data) {
+      setText('answer', data.answer); speak(data.answer);
+    }).catch(function (err) {
+      $('answerCard').hidden = true;
+      showError('Could not get an answer. ' + err.message);
+    }).then(function () { $('askBtn').disabled = !packSel.value; });
+  }
+
+  function startListening() {
+    showError(''); stopSpeaking();
+    recognizer = new Recognition();
+    recognizer.lang = document.querySelector('input[name="lang"]:checked').value;
+    recognizer.interimResults = false; recognizer.maxAlternatives = 1;
+    recognizer.onstart = function () { $('mic').classList.add('listening'); setText('hint', 'Listening... ask your question now.'); };
+    recognizer.onresult = function (ev) {
+ask(ev.results[0][0].transcript); };
+    recognizer.onerror = function (ev) {
+      var messages = {
+        'not-allowed': 'The microphone is blocked. Click the lock icon next to the address, allow the microphone, then try again.',
+        'no-speech': 'I did not hear anything. Tap the microphone and try again.',
+        'audio-capture': 'No microphone was found on this device.',
+        'language-not-supported': 'This browser does not support voice input in that language. Type your question instead.'
+      };
+      showError(messages[ev.error] || 'Voice input stopped (' + ev.error + '). Try again or type your question.');
+    };
+    recognizer.onend = function () { $('mic').classList.remove('listening'); setText('hint', 'Tap the microphone and ask your que…
+($('mic').classList.contains('listening') && recognizer) { recognizer.stop(); } else { startListening(); }
+  });
+  $('askBtn').addEventListener('click', function () { ask($('typed').value); $('typed').value = ''; });
+  $('typed').addEventListener('keydown', function (e) { if (e.key === 'Enter') { ask($('typed').value); $('typed').value = ''; } });
+  $('stopBtn').addEventListener('click', stopSpeaking);
+  if (!Recognition) {
+    $('mic').disabled = true;
+    setText('hint', 'Voice input needs Chrome or Edge. You can still type your question.');
+  }
+
+  // ---------- Go ----------
+  $('code').value = code;
+  initUrl();
+  if (appUrl) { start(); } else { $('setup').hidden = false; }
+})();
+</script>
+</body>
+</html>
