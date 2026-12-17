@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Study Hub</title>
+<style>
+  :root {
+    --navy: #0F2D4A; --teal: #0B7F8A; --teal-dark: #086068; --mist: #EAF4F6;
+    --amber: #E3A82B; --ink: #1B2733; --line: #C9D8DD; --white: #FFFFFF; --muted: #4A5B66;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--white); color: var(--ink);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; font-size: 17px; line-height: 1.5; }
+  header { background: var(--navy); color: var(--white); padding: 26px 20px 22px; }
+  header .inner, main { max-width: 680px; margin: 0 auto; }
+  h1 { font-family: Georgia, "Times New Roman", serif; font-size: 30px; line-height: 1.2; margin: 0 0 6px; }
+  header p { margin: 0; color: #CFE3E8; }
+  main { padding: 22px 20px 56px; }
+  label, .label { display: block; font-weight: 600; margin: 0 0 6px; }
+  select, input[type="text"], input[type="password"], input[type="url"] {
+    width: 100%; font: inherit; color: var(--ink); background: var(--white);
+    border: 1.5px solid var(--line); border-radius: 10px; padding: 12px; }
+  select:focus, input:focus, button:focus-visible, .choice input:focus-visible + span, .filebtn:focus-within {
+    outline: 3px solid var(--amber); outline-offset: 2px; }
+  .row { margin-bottom: 16px; }
+  .inline { display: flex; gap: 8px; }
+  .inline input { flex: 1; }
+  button.action { font: inherit; font-weight: 600; border: 0; border-radius: 10px; padding: 12px 18px;
+    background: var(--navy); color: var(--white); cursor: pointer; }
+  button.action:hover { background: #0a2238; }
+  button.action:disabled { background: #9DB5BA; cursor: not-allowed; }
+  button.teal { background: var(--teal); } button.teal:hover { background: var(--teal-dark); }
+  button.quiet { background: var(--white); color: var(--navy); border: 1.5px solid var(--navy); }
+  button.quiet:hover { background: var(--mist); }
+
+  .tabs { display: flex; gap: 6px; border-bottom: 2px solid var(--line); margin: 6px 0 20px; }
+  .tab { flex: 1; font: inherit; font-weight: 600; padding: 12px 6px; background: none; border: 0;
+    border-bottom: 4px solid transparent; margin-bottom: -2px; color: var(--muted); cursor: pointer; }
+  .tab[aria-selected="true"] { color: var(--navy); border-bottom-color: var(--teal); }
+
+  .choice { display: flex; gap: 10px; }
+  .choice label { flex: 1; margin: 0; font-weight: 500; }
+  .choice input { position: absolute; opacity: 0; }
+  .choice span { display: block; text-align: center; padding: 11px; border: 1.5px solid var(--line);
+    border-radius: 10px; cursor: pointer; background: var(--white); }
+  .choice input:checked + span { background: var(--mist); border-color: var(--teal); color: var(--navy); font-weight: 700; }
+
+  .filebtn { display: block; border: 2px dashed var(--teal); border-radius: 12px; padding: 18px; text-align: center;
+    color: var(--teal-dark); font-weight: 600; cursor: pointer; background: var(--mist); }
+  .filebtn input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+  ul.files { margin: 10px 0 0; padding-left: 20px; color: var(--muted); font-size: 15px; }
+  .card { background: var(--mist); border-radius: 14px; padding: 18px; margin-top: 14px; }
+  .card h2 { font-family: Georgia, "Times New Roman", serif; font-size: 18px; margin: 0 0 6px; color: var(--navy); }
+  .card p { margin: 0; white-space: pre-wrap; }
+  #answerCard { border-left: 5px solid var(--teal); }
+  .msg { margin-top: 14px; color: var(--navy); font-weight: 600; }
+  .error { color: #9B1C1C; font-weight: 600; margin-top: 14px; }
+  .note { color: var(--muted); font-size: 15px; }
+
+  .mic-zone { text-align: center; margin: 22px 0 8px; }
+  #mic { width: 100px; height: 100px; border-radius: 50%; border: 0; cursor: pointer; background: var(--teal); color: var(--white);
+    display: inline-flex; align-items: center; justify-content: center; }
+  #mic:hover { background: var(--teal-dark); }
+  #mic:disabled { background: #9DB5BA; cursor: not-allowed; }
+  #mic svg { width: 42px; height: 42px; fill: currentColor; }
+  #mic.listening { background: var(--navy); animation: ring 1.4s ease-out infinite; }
+  @keyframes ring { 0% { box-shadow: 0 0 0 0 rgba(227,168,43,.75); } 100% { box-shadow: 0 0 0 26px rgba(227,168,43,0); } }
+  @media (prefers-reduced-motion: reduce) { #mic.listening { animation: none; box-shadow: 0 0 0 8px var(--amber); } }
+  .typed { display: flex; gap: 8px; margin: 18px 0 8px; }
+  .typed input { flex: 1; }
+
+  #reader { margin-top: 16px; }
+  #reader h1 { font-family: Georgia, "Times New Roman", serif; font-size: 26px; color: var(--navy); margin: 0 0 12px; }
+  #reader h2 { font-family: Georgia, "Times New Roman", serif; font-size: 20px; color: var(--teal-dark); margin: 22px 0 6px; }
+  #reader p, #reader li { margin: 0 0 8px; }
+  #reader ul { margin: 0 0 10px; padding-left: 22px; }
+  #reader pre { background: #F3F6F7; border-radius: 8px; padding: 10px; overflow-x: auto; font-size: 14px; margin: 0 0 8px; }
+  #reader .tablewrap { overflow-x: auto; margin: 0 0 12px; }
+  #reader table { border-collapse: collapse; min-width: 100%; font-size: 15px; }
+  #reader td { border: 1px solid var(--line); padding: 6px 8px; vertical-align: top; }
+  #reader tr:first-child td { background: var(--mist); font-weight: 600; }
+  footer { margin-top: 28px; color: var(--muted); font-size: 15px; }
+
+  @media print {
+    body * { visibility: hidden; }
+    #reader, #reader * { visibility: visible; }
+    #reader { position: absolute; left: 0; top: 0; width: 100%; margin: 0; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="inner">
+    <h1>Study Hub</h1>
+    <p>Make a study pack, read it and ask questions about it, all on one page.</p>
+  </div>
+</header>
+
+<main>
+  <!-- First-time setup: only shown if the page does not know the web app address yet -->
+  <section id="setup" hidden>
+    <div class="card">
+      <h2>One-time setup</h2>
+      <p class="note">Paste the Web app address you copied when you deployed your Apps Script. It starts with https://script.google.com and ends with /exec.</p>
+      <div class="row" style="margin-top:12px"><label for="setupUrl">Web app address</label>
+        <input type="url" id="setupUrl" placeholder="https://script.google.com/macros/s/.../exec"></div>
+      <button class="action" id="setupSave" type="button">Save and start</button>
+      <div id="setupError" class="error" role="alert"></div>
+    </div>
+  </section>
+
+  <section id="app" hidden>
+    <div class="row">
+      <label for="code">Access code <span class="note" style="font-weight:400">(if your teacher gave you one)</span></label>
+      <div class="inline">
+        <input type="password" id="code" autocomplete="off" placeholder="Leave empty if there is no code">
+        <button class="action quiet" id="codeBtn" type="button">Open</button>
+      </div>
+    </div>
+
+    <div class="row">
+      <label for="dept">Department</label>
+      <select id="dept"><option>Loading...</option></select>
+    </div>
+
+    <div id="error" class="error" role="alert"></div>
+
+    <div class="tabs" role="tablist" aria-label="Study Hub sections">
+      <button class="tab" id="tab-make" role="tab" aria-selected="true" aria-controls="panel-make" type="button">Make a pack</button>
+      <button class="tab" id="tab-read" role="tab" aria-selected="false" aria-controls="panel-read" type="button">My packs</button>
+      <button class="tab" id="tab-tutor" role="tab" aria-selected="false" aria-controls="panel-tutor" type="button">Voice tutor</button>
+    </div>
+
+    <!-- Study pack chooser, shared by "My packs" and "Voice tutor" -->
+    <div class="row" id="packBar" hidden>
+      <label for="pack">Study pack</label>
+      <select id="pack"><option value="">Choose a department first</option></select>
+    </div>
+
+    <!-- TAB 1: MAKE A PACK -->
+    <section id="panel-make" role="tabpanel" aria-labelledby="tab-make">
+      <div class="row">
+        <div class="label" id="levelLabel">Level</div>
+        <div class="choice" role="radiogroup" aria-labelledby="levelLabel">
+          <label><input type="radio" name="level" value="BS" checked><span>BS</span></label>
+          <label><input type="radio" name="level" value="MS"><span>MS</span></label>
+        </div>
+      </div>
+      <div class="row">
+        <label for="topic">Topic name</label>
+        <input type="text" id="topic" placeholder="For example: Week 1 Learning theories">
+      </div>
+      <div class="row">
+        <label class="filebtn">
+          <input type="file" id="files" multiple accept=".pdf,.png,.jpg,.jpeg,.txt,application/pdf,image/png,image/jpeg,text/plain">
+          Tap to choose your files (PDF, JPG, PNG or text)
+        </label>
+        <ul class="files" id="fileList"></ul>
+      </div>
+      <button class="action teal" id="makeBtn" type="button">Create study pack</button>
+      <div class="msg" id="makeStatus" role="status" aria-live="polite"></div>
+      <div class="card" id="makeDone" hidden>
+        <h2>Your study pack is ready</h2>
+        <p class="inline" style="margin-top:10px">
+          <button class="action" id="goRead" type="button">Read it</button>
+          <button class="action quiet" id="goTutor" type="button">Ask the tutor</button>
+        </p>
+      </div>
+    </section>
+
+    <!-- TAB 2: MY PACKS -->
+    <section id="panel-read" role="tabpanel" aria-labelledby="tab-read" hidden>
+      <div class="inline">
+        <button class="action teal" id="openPack" type="button">Open this pack</button>
+        <button class="action quiet" id="copyPack" type="button">Copy text</button>
+        <button class="action quiet" id="printPack" type="button">Print or save as PDF</button>
+      </div>
+      <div id="reader" aria-live="polite"></div>
+    </section>
+
+    <!-- TAB 3: VOICE TUTOR -->
+    <section id="panel-tutor" role="tabpanel" aria-labelledby="tab-tutor" hidden>
+      <div class="row">
+        <div class="label" id="langLabel">Language you will speak</div>
+        <div class="choice" role="radiogroup" aria-labelledby="langLabel">
+          <label><input type="radio" name="lang" value="en-US" checked><span>English</span></label>
+          <label><input type="radio" name="lang" value="ur-PK"><span>Urdu</span></label>
+        </div>
+      </div>
+      <div class="mic-zone">
+        <button id="mic" type="button" aria-label="Tap and ask your question">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15a4 4 0 0 0 4-4V6a4 4 0 0 0-8 0v5a4 4 0 0 0 4 4zm6-4a6 6 0 0 1-12 0H4a8 8 0 0 0 7 7.93V22h2v-3.07A8 8 0 0 0 20 11h-2z"/></svg>
+        </button>
+        <p id="hint" class="note">Tap the microphone and ask your question.</p>
+      </div>
+      <div class="typed">
+        <input type="text" id="typed" placeholder="Or type your question here" aria-label="Type your question">
+        <button class="action" id="askBtn" type="button">Ask</button>
+      </div>
+      <div class="card" id="questionCard" hidden><h2>Your question</h2><p id="question" dir="auto"></p></div>
+      <div class="card" id="answerCard" hidden>
+        <h2>Answer</h2>
+        <p id="answer" dir="auto" aria-live="polite"></p>
+        <p style="margin-top:12px"><button class="action quiet" id="stopBtn" type="button">Stop speaking</button></p>
+      </div>
+    </section>
+
+    <footer>Works best in Chrome or Edge. Study packs are written by AI from your lecture files, so check important facts with your teacher.</footer>
+  </section>
+</main>
+
+<script>
+(function () {
+  'use strict';
+
+  // ---- SETTING (optional): paste your Web app address here, or leave it and use the setup box on the page ----
+  var DEFAULT_URL = 'https://script.google.com/macros/s/AKfycbyrSYcth9o0krRCcTAu_yzPpvfxSNyfX_6OFDv6c8oG_swmm_bkS1YalhZBKZCYSwE/exec';
+  // ------------------------------------------------------------------------------------------------------
+
+  var $ = function (id) { return document.getElementById(id); };
+  var appUrl = '';
+  var code = '';
+  try { code = sessionStorage.getItem('studyhub_code') || ''; } catch (e) { code = ''; }
+
+  function safeGet(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }
+  function safeSet(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* storage blocked: ignore */ } }
+  function isAppUrl(u) { return /^https:\/\/script\.google\.com\/(a\/macros\/[^\/\s]+|macros)\/s\/[^\s\/]+\/exec$/.test(u); }
+  function setText(id, t) { $(id).textContent = t || ''; }
+  function showError(msg) { setText('error', msg); }
+
+  // ---------- Which web app does this page talk to? ----------
+  function initUrl() {
+    var fromLink = new URLSearchParams(location.search).get('app') || '';
+    var saved = safeGet('studyhub_app');
+    if (fromLink && isAppUrl(fromLink) && fromLink !== saved) {
+      var ok = window.confirm('This page will send your files and questions to a Google Apps Script at:\n\n' +
+        fromLink.slice(0, 70) + '...\n\nOnly continue if you trust the person who gave you this link.');
+      if (ok) { safeSet('studyhub_app', fromLink); appUrl = fromLink; }
+    }
+    if (!appUrl) { appUrl = saved; }
+    if (!appUrl && DEFAULT_URL.indexOf('PASTE') !== 0) { appUrl = DEFAULT_URL; }
+  }
+
+  function handle(data) {
+    if (data && data.error) { throw new Error(data.error); }
+    return data;
+  }
+  function apiGet(params) {
+    var all = Object.assign({ code: code }, params);
+    return fetch(appUrl + '?' + new URLSearchParams(all)).then(function (r) { return r.json(); }).then(handle);
+  }
+  function apiPost(body) {
+    return fetch(appUrl, { method: 'POST', body: JSON.stringify(Object.assign({ code: code }, body)) })
+      .then(function (r) { return r.json(); }).then(handle);
+  }
+
+  // ---------- Elements ----------
+  var deptSel = $('dept'), packSel = $('pack');
+  var TABS = ['make', 'read', 'tutor'];
+
+  function showTab(name) {
+    TABS.forEach(function (t) {
+      $('panel-' + t).hidden = (t !== name);
+      $('tab-' + t).setAttribute('aria-selected', String(t === name));
+    });
+    $('packBar').hidden = (name === 'make');
+  }
+  TABS.forEach(function (t) { $('tab-' + t).addEventListener('click', function () { showTab(t); }); });
+
+  // ---------- Start up ----------
+  function start() {
+    $('setup').hidden = true;
+    $('app').hidden = false;
+    showError('');
+    apiGet({ action: 'departments' }).then(function (data) {
+      deptSel.innerHTML = '';
+      if (!data.departments.length) {
+        deptSel.innerHTML = '<option value="">No departments found in the Config tab</option>';
+        return;
+      }
+      data.departments.forEach(function (d) {
+        var o = document.createElement('option'); o.value = d; o.textContent = d; deptSel.appendChild(o);
+      });
+      return refreshPacks();
+    }).catch(function (err) {
+      deptSel.innerHTML = '<option value="">Could not load departments</option>';
+      showError(err.message === 'Wrong access code.'
+        ? 'Please type the access code above, then tap Open.'
+        : 'Could not connect. ' + err.message);
+    });
+  }
+
+  $('codeBtn').addEventListener('click', function () {
+    code = $('code').value.trim();
+    try { sessionStorage.setItem('studyhub_code', code); } catch (e) { /* ignore */ }
+    start();
+  });
+  $('code').addEventListener('keydown', function (e) { if (e.key === 'Enter') { $('codeBtn').click(); } });
+  $('setupSave').addEventListener('click', function () {
+    var u = $('setupUrl').value.trim();
+    if (!isAppUrl(u)) { setText('setupError', 'That does not look right. It should start with https://script.google.com and end with /exec.'); return; }
+    safeSet('studyhub_app', u); appUrl = u; start();
+  });
+  deptSel.addEventListener('change', function () { refreshPacks(); });
+
+  // ---------- Study pack list ----------
+  function refreshPacks(selectId) {
+    packSel.innerHTML = '';
+    if (!deptSel.value) { return Promise.resolve(); }
+    return apiGet({ action: 'list', dept: deptSel.value }).then(function (data) {
+      if (!data.packs.length) {
+        packSel.innerHTML = '<option value="">No study packs yet for this department</option>';
+        setPackReady(false);
+        return;
+      }
+      data.packs.forEach(function (p) {
+        var parts = p.name.split(' | ');
+        var o = document.createElement('option');
+        o.value = p.id;
+        o.textContent = parts.length >= 3 ? parts[2].replace(/_/g, ' ') + ' (' + parts[1] + ')' : p.name;
+        packSel.appendChild(o);
+      });
+      if (selectId) { packSel.value = selectId; }
+      setPackReady(true);
+    }).catch(function (err) {
+      packSel.innerHTML = '<option value="">Could not load study packs</option>';
+      setPackReady(false);
+      showError('Could not load study packs. ' + err.message);
+    });
+  }
+  function setPackReady(ok) {
+    $('openPack').disabled = !ok;
+    $('copyPack').disabled = !ok;
+    $('printPack').disabled = !ok;
+    $('askBtn').disabled = !ok;
+    $('mic').disabled = !ok || !Recognition;
+  }
+
+  // ---------- TAB 1: make a pack ----------
+  var MAX_UPLOAD_BYTES = 12 * 1024 * 1024;
+  var MIME_BY_EXT = { pdf: 'application/pdf', png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', txt: 'text/plain' };
+
+  function mimeOf(file) {
+    if (file.type && /^(application\/pdf|image\/png|image\/jpeg|text\/plain)$/.test(file.type)) { return file.type; }
+    var ext = (file.name.split('.').pop() || '').toLowerCase();
+    return MIME_BY_EXT[ext] || '';
+  }
+  function toBase64(file) {
+    return new Promise(function (resolve, reject) {
+      var reader = new FileReader();
+      reader.onload = function () { resolve(String(reader.result).split(',')[1] || ''); };
+      reader.onerror = function () { reject(new Error('Could not read ' + file.name)); };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  $('files').addEventListener('change', function () {
+    var list = $('fileList'); list.innerHTML = '';
+    Array.prototype.forEach.call($('files').files, function (f) {
+      var li = document.createElement('li');
+      li.textContent = f.name + ' (' + (f.size / 1048576).toFixed(1) + ' MB)';
+      list.appendChild(li);
+    });
+  });
+
+  $('makeBtn').addEventListener('click', function () {
+    var files = Array.prototype.slice.call($('files').files);
+    var topic = $('topic').value.trim();
+    var dept = deptSel.value;
+    var level = document.querySelector('input[name="level"]:checked').value;
+    showError(''); $('makeDone').hidden = true;
+
+    if (!dept) { setText('makeStatus', 'Choose a department first.'); return; }
+    if (!topic) { setText('makeStatus', 'Type a topic name first.'); return; }
+    if (!files.length) { setText('makeStatus', 'Choose at least one file.'); return; }
+    for (var i = 0; i < files.length; i++) {
+      if (!mimeOf(files[i])) { setText('makeStatus', files[i].name + ' is not supported. Use PDF, JPG, PNG or text files.'); return; }
+      if (files[i].size > MAX_UPLOAD_BYTES) {
+        setText('makeStatus', files[i].name + ' is bigger than 12 MB, which is too big for this page. Upload that file straight into the department folder in Google Drive instead.');
+        return;
+      }
+    }
+
+    $('makeBtn').disabled = true;
+    var chain = Promise.resolve();
+    files.forEach(function (f, idx) {
+      chain = chain.then(function () {
+        setText('makeStatus', 'Uploading file ' + (idx + 1) + ' of ' + files.length + ': ' + f.name);
+        return toBase64(f).then(function (data) {
+          return apiPost({ action: 'upload', dept: dept, level: level, topic: topic, fileName: f.name, mime: mimeOf(f), data: data });
+        });
+      });
+    });
+    chain.then(function () {
+      setText('makeStatus', 'All files uploaded. Making your study pack now. This takes 1 to 3 minutes, so please keep this page open.');
+      return apiPost({ action: 'process', dept: dept, level: level, topic: topic });
+    }).then(function (r) {
+      setText('makeStatus', '');
+      $('makeDone').hidden = false;
+      return refreshPacks(r.packId);
+    }).catch(function (err) {
+      setText('makeStatus', '');
+      showError('Could not make the study pack. ' + err.message + ' If this keeps happening,
